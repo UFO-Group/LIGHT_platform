@@ -18,7 +18,10 @@ import shutil
 import pandas as pd
 import os
 import sys
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
+os.environ["PYTHONIOENCODING"] = "utf-8"
 # ============= Utility Functions =============
 def run_cmd(cmd: list):
     if cmd and cmd[0] == "python":
