@@ -12,7 +12,10 @@ from Clean import ParagraphParser  # Used for filtering
 
 # ========== Path Configuration ==========
 # Fill in the root directory for "split 5-page" PDFs here
-INPUT_FOLDER = r"Data/Data_split"
+INPUT_FOLDER = os.environ.get(
+    "LIGHT_PDF_SPLIT_DIR",
+    r"Data/Data_split"
+)
 
 PROCESSED_FOLDER = os.path.join(INPUT_FOLDER, "processed_pdfs")   # Successfully processed
 WASTED_PDFS = os.path.join(INPUT_FOLDER, "wasted_pdfs")           # Unusable documents
