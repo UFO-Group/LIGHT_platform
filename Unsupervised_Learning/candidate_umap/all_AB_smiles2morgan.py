@@ -44,7 +44,7 @@ input_files = [
 smiles_list = []
 
 for file in input_files:
-        df = read_csv_auto(file)
+    df = read_csv_auto(file)
     for col in ["SMILE A", "SMILE B", "SMILE C"]:
         if col in df.columns:
             smiles_list.extend(df[col].dropna().astype(str).tolist())
@@ -54,7 +54,7 @@ smiles_series = pd.Series(smiles_list)
 count_df = smiles_series.value_counts().reset_index()
 count_df.columns = ["SMILES", "count"]
 
-count_df.to_csv("smiles_count.csv", index=False, encoding="utf-8-sig")
+count_df.to_csv(BASE_DIR / "smiles_count.csv", index=False, encoding="utf-8-sig")
 print("✅ Step 1 Done: Extracted SMILES and saved to smiles_count.csv")
 
 
@@ -62,7 +62,7 @@ print("✅ Step 1 Done: Extracted SMILES and saved to smiles_count.csv")
 # === Step 2: Random unique SMILES pairs ===
 # =========================================
 
-df = pd.read_csv("smiles_count.csv")
+df = pd.read_csv(BASE_DIR / "smiles_count.csv")
 smiles_unique = df["SMILES"].dropna().unique().tolist()
 print(f"[OK] Loaded {len(smiles_unique)} unique SMILES.")
 
@@ -71,8 +71,7 @@ pairs = list(itertools.combinations(smiles_unique, 2))
 random.shuffle(pairs)
 
 pairs_df = pd.DataFrame(pairs, columns=["SMILE A", "SMILE B"])
-pairs_df.to_csv("smiles_count_random_2.csv", index=False, encoding="utf-8-sig")
-
+pairs_df.to_csv(BASE_DIR / "smiles_count_random_2.csv", index=False, encoding="utf-8-sig")
 print(f"✅ Step 2 Done: Generated {len(pairs_df)} SMILES pairs → smiles_count_random_2.csv")
 
 
@@ -80,8 +79,8 @@ print(f"✅ Step 2 Done: Generated {len(pairs_df)} SMILES pairs → smiles_count
 # === Step 3: Compute Morgan Fingerprints for AB ===
 # ==================================================
 
-input_csv = "smiles_count_random_2.csv"
-output_npy = "all_random_smiles_AB_concat1024.npy"
+input_csv = BASE_DIR / "smiles_count_random_2.csv"
+output_npy = BASE_DIR / "all_random_smiles_AB_concat1024.npy"
 
 # Morgan generator
 gen = build_morgan_generator(
