@@ -10,15 +10,19 @@ RDLogger.DisableLog('rdApp.*')
 warnings.filterwarnings("ignore")
 
 # --- Add parent directory to import path ---
-cwd = os.getcwd()
-parent_dir = os.path.dirname(cwd)
-sys.path.append(parent_dir)
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(BASE_DIR.parent))
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 from morgan_pooling import build_morgan_generator, morgan_from_smi, _SmilesStandardizer
 
 # === Parameters ===
-input_csv = "final_two_smiles_with_modulus.csv"
-output_npy = "AB_concat1024.npy"
+input_csv = BASE_DIR / "final_two_smiles_with_modulus.csv"
+output_npy = BASE_DIR / "AB_concat1024.npy"
 
 # === Morgan fingerprint generator ===
 gen = build_morgan_generator(
