@@ -15,11 +15,7 @@ This project uses statistical methods to analyze the performance consistency of 
 ### Environment Setup
 
 ```bash
-# Using Poetry (recommended)
 poetry install
-
-# Or using pip
-pip install -r requirements.txt
 ```
 
 ### Using Unified API Interface (Recommended)
@@ -78,8 +74,7 @@ python run_pipeline.py
 This will automatically execute:
 1. Data extraction
 2. Reliability analysis
-3. Visualization generation
-4. LaTeX report generation
+3. LaTeX report generation
 
 ### Running Individual Modules (Traditional)
 
@@ -110,11 +105,18 @@ python -m reporting.generate_tex_en
 ```
 LLM_consensus/
 ├── analyze.py                      # Unified API interface (recommended)
-├── llm_concensus.py                # LLM API calling script
+├── analyze_llm_reliability.py      # Standalone reliability analysis entry
+├── extract_data.py                 # Data extraction entry
+├── llm_concensus.py                # LLM API calling script (reads prompt.md)
 ├── run_pipeline.py                 # One-click run script
-├── example_visualization.py        # Example visualization generation
-├── fix_quotes.py                   # Quote fixing utility
-├── test_optimal_formula.py         # Optimal formula test
+├── prompt.md                       # Prompt template sent to the LLM
+│
+├── extracted_data.json             # Extracted LLM decision data
+├── reliability_analysis_results.json  # Reliability analysis results
+├── LLM_Reliability_Report.tex      # Generated Chinese report (LaTeX source)
+├── LLM_Reliability_Report_EN.tex   # Generated English report (LaTeX source)
+├── .latexmkrc                      # latexmk build configuration
+├── poetry.lock                     # Locked dependency versions
 │
 ├── reliability_analysis/           # Reliability analysis module
 │   ├── __init__.py
@@ -126,13 +128,12 @@ LLM_consensus/
 │   ├── analysis/
 │   │   ├── __init__.py
 │   │   └── robust_regression.py    # Main analysis logic
-│   ├── scripts/                    # Legacy scripts (optional)
-│   │   ├── analyze_rigorous_v2.py
+│   ├── scripts/                    # Analysis & test scripts
+│   │   ├── analyze_rigorous_v2.py  # Rigorous bias analysis (v2, main entry)
 │   │   ├── fetch_material_frequencies.py
 │   │   ├── test_apis.py
 │   │   ├── test_pubchem_two_step.py
-│   │   ├── test_pubchem_urls.py
-│   │   └── run_popularity_bias_analysis.py
+│   │   └── test_pubchem_urls.py
 │   ├── data/                       # Input data
 │   │   ├── material_frequencies.json
 │   │   ├── relative_frequencies.json
@@ -142,51 +143,65 @@ LLM_consensus/
 │   └── results/                    # Output results
 │       ├── *_debiased_rigorous_v2.json
 │       ├── rigorous_analysis_v2_summary.json
-│       ├── rigorous_analysis_v2.log
-│       └── *.png
+│       └── rigorous_analysis_v2.log
 │
 ├── anti_analysis/                  # Anti-formula analysis module (recommended)
 │   ├── __init__.py
 │   ├── analysis/
 │   │   ├── __init__.py
 │   │   └── extract_arguments.py    # Main extraction logic
-│   ├── scripts/                    # Legacy scripts (optional)
+│   ├── scripts/                    # Analysis scripts
 │   │   └── extract_anti_arguments.py
 │   └── results/                    # Output results
 │       ├── anti-Formula 4.md
 │       └── anti-Formula 5.md
+│
+├── objection_labeling/             # Objection dimension labeling module (recommended)
+│   ├── __init__.py
+│   ├── analysis/
+│   │   ├── __init__.py
+│   │   └── multihot.py             # Multi-hot encoding utilities (7-dim)
+│   ├── scripts/
+│   │   ├── label_dimensions.py     # Main LLM labeling pipeline (scoped, multi-hot output)
+│   │   ├── export_multihot.py      # Standalone multi-hot JSON/CSV export
+│   │   ├── regen_stats.py          # Regenerate statistics (no API calls)
+│   │   ├── plot_objection_panels.py # Two-panel objection distribution figure
+│   │   └── compare_multihot_runs.py # Audit diff between two labeling runs
+│   ├── data/                       # Input arguments (upstream: anti-formula extraction)
+│   │   ├── filtered_anti_formula_4_from_raw.json
+│   │   └── filtered_anti_formula_5_from_raw.json
+│   └── results/                    # Output results (canonical flash-lite run)
+│       ├── labeled_arguments.json  # Objections + labels + multi-hot vectors
+│       ├── multihot_vectors.json   # Multi-hot matrix with dimension order
+│       ├── multihot_vectors.csv    # Multi-hot matrix (CSV)
+│       ├── labeling_statistics.md  # Per-dimension occurrence statistics
+│       ├── co_occurrence_matrices.json
+│       ├── dimension_network_formula_4.png
+│       ├── dimension_network_formula_5.png
+│       └── objection_panels.png    # Two-panel figure
+│
+├── prompt_sensitivity/             # Prompt sensitivity (robustness) module
+│   ├── __init__.py
+│   ├── make_variants.py            # Build prompt variants from prompt.md
+│   ├── run_variants.py             # Resume-safe API runner (temp 0.0)
+│   ├── analyze_sensitivity.py      # Winner/rank/drift metrics vs split-half noise
+│   ├── make_figures.py             # 3-panel Nature-style summary figure
+│   ├── report.md                   # Full analysis report (Chinese)
+│   ├── variants/                   # Generated prompt variant texts
+│   └── results/                    # Raw responses, metrics JSON, figure PNG/PDF
 │
 ├── reporting/                      # Report generation module
 │   ├── __init__.py
 │   ├── generate_tex.py             # Chinese report generation
 │   └── generate_tex_en.py          # English report generation
 │
-├── visualization/                  # Visualization module
-│   ├── __init__.py
-│   ├── visualize_comparison.py
-│   ├── visualize_consistency.py
-│   ├── visualize_cv.py
-│   ├── visualize_debias_heatmap.py # Popularity bias visualizations
-│   ├── visualize_entropy.py
-│   ├── visualize_formula_bias_impact.py
-│   ├── visualize_icc.py
-│   ├── visualize_model_detail.py
-│   ├── visualize_popularity_bias.py
-│   ├── visualize_ranking.py
-│   ├── visualize_results.py
-│   ├── visualize_results_en.py
-│   └── visualize_utils.py
+├── visualization/                  # Visualization scripts (standalone)
+│   ├── plot_decision_flow.py       # Decision flow diagram (per-run selection matrix + debiased winner comparison)
+│   └── nature_figure_reliability_bias.py  # Nature-style reliability/bias summary figure
 │
 ├── database/                       # Data storage
 │   ├── formula_materials.json      # Formula-material mapping
 │   └── materials.txt               # Material list
-│
-├── claude/                         # Claude analysis context
-│   ├── ANALYSIS_PLAN_popularity_bias.md
-│   ├── CLAUDE_CONTEXT.json
-│   ├── PROJECT_SUMMARY.md
-│   ├── README.md
-│   └── 关键指令.md
 │
 ├── visualizations/                 # Generated chart outputs
 ├── extracted_csv/                  # Extracted CSV files
@@ -199,10 +214,7 @@ LLM_consensus/
 ├── .env.example                    # Environment variable example
 ├── pyproject.toml                  # Poetry dependency management
 ├── .gitignore                      # Git ignore rules
-├── README.md                       # Project documentation
-├── MODULE_USAGE.md                 # Module usage guide
-├── DIRECTORY_STRUCTURE.md          # Directory structure documentation
-└── 现状.md                        # Project status note
+└── README.md                       # Project documentation
 ```
 
 ### Modular Architecture
@@ -223,6 +235,21 @@ The project adopts a modular architecture with main analysis functions encapsula
 - **Exports**: `extract_anti_arguments()`, `AntiArgumentExtractor`
 - **Function**: Extract arguments against specific formulas from LLM responses
 - **Output**: Markdown format argument lists
+
+#### objection_labeling Module
+- **Exports**: `load_labeled_arguments()`, `labels_to_vector()`, `vector_to_labels()`, `DIMENSIONS`
+- **Function**: LLM-assisted multi-label annotation of objections against Formulas 4/5 (target-formula scoped, codebook prompt, temperature=0), with 7-dim multi-hot encoding
+- **Output**: `labeled_arguments.json` (labels + vectors), multi-hot matrices, statistics, co-occurrence networks, two-panel figure
+
+#### prompt_sensitivity Module
+- **Exports**: `make_variants.py`, `run_variants.py`, `analyze_sensitivity.py`, `make_figures.py` (pipeline scripts)
+- **Function**: Test the robustness of the consensus scoring framework against
+  benign (candidate reorder, paraphrase) and structural (paradigm ablation)
+  perturbations of the scoring prompt; all metrics are interpreted against a
+  split-half baseline noise reference
+- **Output**: `prompt_sensitivity/results/` - raw responses, `sensitivity_results.json`
+  (winner stability, Spearman rho, top-3 Jaccard, dimension drift vs noise floor),
+  `nature_figure_sensitivity.png/.pdf`, and `report.md` (Chinese analysis report)
 
 #### reporting Module
 - **Exports**: `generate_tex()`, `generate_tex_en()`, `LaTeXReportGenerator`
@@ -277,6 +304,22 @@ Uses scientifically rigorous methods to analyze whether models are influenced by
 
 Extracts arguments against specific formulas from model responses for manual review and integration.
 
+### 4. Objection Dimension Labeling
+
+Annotates each extracted objection with one or more of 7 dimensions
+(6 scoring dimensions + Other) and encodes it as a multi-hot binary
+vector for direct use in the manuscript:
+
+- **Target-formula scoping**: in comparative texts, only flaws of the
+  target formula are labeled; out-of-dimension issues (processing,
+  degradation, etc.) map to "Other"
+- **Codebook-driven LLM labeling** at temperature=0
+  (gemini-3.1-flash-lite-preview)
+- **Multi-hot encoding**: each objection maps to a 7-dim binary vector
+  in canonical dimension order
+- **Human-in-the-loop adjudication**: `compare_multihot_runs.py`
+  produces the audit sample for cross-model reliability review
+
 ## Output Files
 
 Files generated after completion:
@@ -290,27 +333,34 @@ Files generated after completion:
   - `{model}_debiased_rigorous_v2.json` - Debiasing results per model
   - `rigorous_analysis_v2_summary.json` - Analysis summary
   - `rigorous_analysis_v2.log` - Analysis log
-  - `*.png` - Visualization charts:
-    - `debias_heatmap_comprehensive.png` - Comprehensive bias heatmap (partial correlation coefficients)
-    - `debias_heatmap_pvalue.png` - P-value heatmap
-    - `debias_heatmap_summary.png` - Bias summary heatmap (0/1 matrix)
-    - `debias_stacked_chart.png` - Model bias comparison chart
-    - `debias_dimension_bar.png` - Dimension bias distribution chart
-    - `model_formula_pvalue_heatmap.png` - Model vs Formula p-value heatmap (bias impact by dimensions)
 
 ### Anti-Formula Analysis Results
 - `anti_analysis/results/` - Anti-formula analysis output directory
   - `anti-Formula 4.md` - Arguments against Formula 4 (Markdown format)
   - `anti-Formula 5.md` - Arguments against Formula 5 (Markdown format)
 
+### Objection Labeling Results
+- `objection_labeling/results/` - Objection labeling output directory
+  - `labeled_arguments.json` - Objections with dimension labels and 7-dim multi-hot vectors
+  - `multihot_vectors.json` - Multi-hot matrix with canonical dimension order
+  - `multihot_vectors.csv` - Multi-hot matrix (rows = objections, cols = dimensions)
+  - `labeling_statistics.md` - Per-dimension occurrence statistics per formula
+  - `co_occurrence_matrices.json` - Dimension co-occurrence (per formula + combined)
+  - `dimension_network_formula_4.png` - Formula 4 co-occurrence network
+  - `dimension_network_formula_5.png` - Formula 5 co-occurrence network
+  - `objection_panels.png` - Two-panel figure: grouped bars (a) + co-occurrence heatmap (b)
+
+### Prompt Sensitivity Analysis Results
+- `prompt_sensitivity/results/` - Prompt sensitivity output directory
+  - `raw/<variant>/<model>.md` - Raw LLM responses per prompt variant and model
+  - `sensitivity_results.json` - All robustness metrics (winner stability, Spearman
+    rho, top-3 Jaccard, dimension drift vs split-half noise floor)
+  - `nature_figure_sensitivity.png/.pdf` - 3-panel robustness figure
+
 ### Visualizations
-- `visualizations/overall_comparison.png` - Overall comparison radar chart
-- `visualizations/cv_comparison.png` - CV comparison bar chart
-- `visualizations/icc_heatmap.png` - ICC heatmap
-- `visualizations/winner_consistency.png` - Winner consistency chart
-- `visualizations/reliability_ranking.png` - Reliability ranking chart
-- `visualizations/entropy_analysis.png` - Entropy analysis chart
-- `visualizations/{model}_detail.png` - Model-specific detailed analysis charts
+- `visualizations/decision_flow.png` - Decision flow figure (panel i: per-run selection matrix; panel j: original vs debiased winner comparison)
+- `visualization/plot_decision_flow.py` - Script that generates the decision flow figure
+- `visualization/nature_figure_reliability_bias.py` - Script that generates the Nature-style reliability/bias summary figure (`visualizations/nature_figure_reliability_bias.*`)
 
 ### Reports
 - `LLM_Reliability_Report.tex/.pdf` - Chinese report
@@ -323,7 +373,7 @@ Files generated after completion:
 - **Statistical Analysis**: scipy, scikit-learn
 - **Visualization**: matplotlib, seaborn
 - **Report Generation**: LaTeX (xelatex)
-- **Dependency Management**: Poetry, pip
+- **Dependency Management**: Poetry
 
 ## Known Issues
 
@@ -378,12 +428,6 @@ MIT License
 
 Issues and Pull Requests are welcome!
 
-## Documentation
-
-- **README.md** - This document, quick start guide
-- **MODULE_USAGE.md** - Detailed module usage guide and API documentation
-- **DIRECTORY_STRUCTURE.md** - Project directory structure documentation
-
 ## API Documentation
 
 ### reliability_analysis Module
@@ -421,6 +465,28 @@ results = analyzer.run_rigorous_analysis()
 for model, model_results in results.items():
     optimal = model_results['optimal_formula']
     print(f"{model}: Formula {optimal['formula_id']} - Score: {optimal['total_score']:.2f}")
+```
+
+### objection_labeling Module
+
+```python
+from objection_labeling import load_labeled_arguments, labels_to_vector, vector_to_labels, DIMENSIONS
+
+# Load labeled objections (labels + multi-hot vectors)
+data = load_labeled_arguments()
+f4 = data["formula_4"]      # [{key, argument, labels, vector}, ...]
+
+# Encode / decode a single objection
+vector = labels_to_vector(["Swelling_Performance", "Other"])   # [0,1,0,0,0,0,1]
+labels = vector_to_labels(vector)                              # ['Swelling_Performance', 'Other']
+
+# Re-run auxiliary steps without API calls
+#   python objection_labeling/scripts/export_multihot.py
+#   python objection_labeling/scripts/regen_stats.py
+#   python objection_labeling/scripts/plot_objection_panels.py
+
+# Full re-labeling (API cost): requires .env with API_KEY / API_URL
+#   python objection_labeling/scripts/label_dimensions.py
 ```
 
 ### anti_analysis Module

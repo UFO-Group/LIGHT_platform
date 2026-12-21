@@ -26,7 +26,7 @@ This module explores the distribution and clustering patterns of hydrogels in th
 
 ### 6. LLM Consensus Reliability Analysis Module
 
-This model use LLM to analyze materials, employing multiple runs and rigorous statistical methods to analyze stability, consistency and parse llm-generated arguments against materials.
+This model use LLM to analyze materials, employing multiple runs and rigorous statistical methods to analyze stability, consistency and parse llm-generated arguments against materials. Objections against the leading formulas are further labeled by dimension via LLM-assisted multi-label annotation and encoded as multi-hot binary vectors. A prompt sensitivity analysis additionally verifies that the consensus conclusions (per-model winners and rankings) are robust to benign and structural perturbations of the scoring prompt, benchmarked against each model's own run-to-run noise.
 
 
 ## Installation
@@ -70,12 +70,12 @@ pip install -r requirements.txt
 #### For LLM Consensus Analysis:
 ```bash
 cd LLM_consensus
-# Using Poetry (recommended)
 poetry install
 poetry shell
 
-# Or using pip
-pip install -r requirements.txt
+# Configure API access (required before running the pipeline)
+cp .env.example .env
+# Then edit .env and fill in API_KEY and API_URL
 ```
 
 ## Usage
@@ -107,7 +107,7 @@ LIGHT_platform
 │  │  Agent_unsupervised.py							— Automated Unsupervised pipline
 │  │  Agent_workflow.py								— Main workflow of LIGHT_platform
 │  │  Selection_API.py								— API used for Selection 
-│  │  Selection_pipeline.py							— Automated Selection pipeline
+│  │  Selection_pipeline_RDKit.py							— Automated Selection pipeline
 │  │  Supervised_pipline.py							— Automated Supervised pipline
 │  │  README.md
 │  │  __init__.py
@@ -304,7 +304,13 @@ LIGHT_platform
 │       │      cluster_4.csv
 │       │      cluster_5.csv
 │       │      cluster_statistics.csv
-│       │      
+│       │
+│       ├─clustering_benchmark							— Benchmark of alternative clusterings (see its README.md)
+│       │      common.py								— Shared loaders
+│       │      01_pca64_kmeans.py ... 07_check_targets.py
+│       │      results/								— Original-dataset metrics and figures
+│       │      results_add/							— Extended-dataset metrics and figures
+│       │
 │       └─clusters-from-umap									— Reproduce the unsupervised results of the article
 │               cluster_0.csv
 │               cluster_1.csv
@@ -317,12 +323,22 @@ LIGHT_platform
     │  README.md
     │  analyze.py										— Unified API interface
     │  run_pipeline.py									— One-click analysis pipeline
-    │  pyproject.toml
+    │  llm_concensus.py									— LLM query runner (reads prompt.md, calls API)
+    │  analyze_llm_reliability.py						— Standalone reliability analysis entry
+    │  extract_data.py									— Data extraction entry
+    │  prompt.md										— Prompt template sent to the LLM
+    │  .env.example										— Template for API_KEY / API_URL
+    │  pyproject.toml / poetry.lock						— Poetry environment definition
+    │  extracted_data.json								— Extracted LLM decision data
+    │  reliability_analysis_results.json				— Reliability analysis results
+    │  extracted_csv/									— Per-model extracted decisions (CSV)
+    │  <model>.md										— Raw LLM responses per model
+    │  LLM_Reliability_Report.tex / _EN.tex + .latexmkrc	— Generated LaTeX reports
     │
-    ├─reliability_analysis									— Core reliability analysis
+    ├─reliability_analysis								— Core reliability analysis
     │  │  __init__.py
-    │  │  extract_data.py									— Data extraction from LLM outputs
-    │  │  analyze_reliability.py								— ICC/CV/entropy analysis
+    │  │  extract_data.py								— Data extraction from LLM outputs
+    │  │  analyze_reliability.py							— ICC/CV/entropy analysis
     │
     ├─popularity_bias										— Popularity bias detection
     │  │  __init__.py
@@ -330,15 +346,11 @@ LIGHT_platform
     │  │  │  __init__.py
     │  │  │  robust_regression.py							— Partial Correlation + Huber + RANSAC
     │  ├─scripts/
-    │  │  │  analyze_rigorous_v2.py
-    │  │  │  fetch_material_frequencies.py
-    │  │  │  run_popularity_bias_analysis.py
-    │  ├─data/
-    │  │  │  material_frequencies.json
-    │  │  │  relative_frequencies.json
-    │  │  │  formula_materials.json
-    │  └─results/
-    │
+    │  │  │  analyze_rigorous_v2.py						— Rigorous bias analysis (v2)
+    │  │  │  fetch_material_frequencies.py				— Material frequency retrieval
+    │  ├─data/											— Frequencies, cached API data, formula materials
+    │  └─results/										— Analysis summaries (JSON)
+
     ├─anti_analysis											— Anti-formula argument extraction
     │  │  __init__.py
     │  ├─analysis/
@@ -348,31 +360,54 @@ LIGHT_platform
     │  │  │  extract_anti_arguments.py
     │  └─results/
     │
+    ├─objection_labeling										— Objection dimension labeling
+    │  │  __init__.py
+    │  ├─analysis/
+    │  │  │  __init__.py
+    │  │  │  multihot.py									— 7-dim multi-hot encoding utilities
+    │  ├─scripts/
+    │  │  │  label_dimensions.py							— Main LLM labeling pipeline
+    │  │  │  export_multihot.py							— Multi-hot JSON/CSV export
+    │  │  │  regen_stats.py								— Statistics regeneration (no API)
+    │  │  │  plot_objection_panels.py						— Two-panel distribution figure
+    │  │  │  compare_multihot_runs.py						— Cross-run audit diff
+    │  ├─data/											— Filtered anti-formula arguments
+    │  └─results/											— Labels + multi-hot vectors + figures
+    │
+    ├─prompt_sensitivity									— Prompt sensitivity (robustness) module
+    │  │  make_variants.py								— Build prompt variants from prompt.md
+    │  │  run_variants.py								— Resume-safe API runner (temperature 0)
+    │  │  analyze_sensitivity.py						— Winner/rank/drift metrics vs split-half noise
+    │  │  make_figures.py								— Three-panel summary figure
+    │  ├─variants/										— Generated prompt variant texts
+    │  └─results/										— Raw responses, metrics JSON, figure
+    │
     ├─reporting											— LaTeX report generation
     │  │  __init__.py
     │  │  generate_tex.py									— Chinese report
     │  │  generate_tex_en.py								— English report
     │
-    ├─visualization											— Visualization module
-    │  │  __init__.py
-    │  │  visualize_icc.py
-    │  │  visualize_cv.py
-    │  │  visualize_entropy.py
-    │  │  visualize_popularity_bias.py
-    │  │  visualize_debias_heatmap.py
-    │  │  visualize_formula_bias_impact.py
+    ├─database/											— Formula-material reference data
     │
-    ├─database/
-    │  │  formula_materials.json
-    │  │  materials.txt
+    ├─visualization										— Figure scripts
+    │  │  plot_decision_flow.py						— Decision flow figure (Fig. 1i, j)
+    │  │  nature_figure_reliability_bias.py			— Nature-style reliability/bias figure
     │
-    └─visualizations/										— Generated charts
+    └─visualizations/										— Generated figures
+       │  decision_flow.png
 ```
 
 ## Note
 This codebase was developed and tested on Linux or Windows systems.  
 A standard workstation with an NVIDIA GPU (supporting CUDA 11.6) is recommended for model training.
 
+* Estimated time of environment installation: ~30-60 min, dependent on internet connection status. 
+* Estimated time of reproduction: ~1h if conducting the grid search in `regression_main.py`, ~10 minutes without it. 
+Neither estimate includes the time needed to call LLMs and get their responses.
+* Note on commercial LLMs: since providers have taken down some of the models we used, you may
+have to substitute them for more up-to-date ones in reproducing, and please expect different results.
+Analyzing our received answers is not affected, however, as they are uploaded to this repo.
+* Note on system: The time estimate was conducted on a Windows machine( `Windows 10 Version 22H2 (OS Build 19045.6456)` with Nvidia Quadro T1000 GPU).
 
 ## About
 Developed by:
