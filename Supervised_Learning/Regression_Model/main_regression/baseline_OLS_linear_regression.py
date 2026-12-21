@@ -21,7 +21,10 @@ import pandas as pd
 from sklearn.model_selection import KFold
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+import sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 # -------------------------------------------------------------------------
 # Step 1. Data loading function (supports ASCII long lines + automatic fp column names)
@@ -198,7 +201,7 @@ def main():
     std_mae = cv_results["MAE"].std()
 
     summary_path = os.path.join(OUT_DIR, "summary.txt")
-    with open(summary_path, "w") as f:
+    with open(summary_path, "w", encoding="utf-8") as f:
         f.write(f"{N_SPLITS}-Fold Cross Validation Summary\n")
         f.write(f"R²    = {mean_r2:.4f} ± {std_r2:.4f}\n")
         f.write(f"RMSE  = {mean_rmse:.4f} ± {std_rmse:.4f}\n")
