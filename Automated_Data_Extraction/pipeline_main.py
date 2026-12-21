@@ -10,7 +10,12 @@ import json
 import glob
 import traceback
 from datetime import datetime
+import subprocess
+from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+    
 # ================== Core Helper Functions ==================
 
 def run_script_in_memory(script_path, replacements=None):
