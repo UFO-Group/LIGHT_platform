@@ -8,9 +8,22 @@ from rdkit import RDLogger
 import sys, os
 
 # --- Add parent directory to import path ---
-cwd = os.getcwd()
-parent_dir = os.path.dirname(cwd)
-sys.path.append(parent_dir)
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+DATABASE_DIR = BASE_DIR.parent / "database"
+sys.path.insert(0, str(BASE_DIR.parent))
+
+
+def read_csv_auto(path):
+    try:
+        return pd.read_csv(path, encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        return pd.read_csv(path, encoding="gbk")
+
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 
 
 
@@ -24,11 +37,14 @@ RDLogger.DisableLog('rdApp.*')
 # === Step 1: Extract SMILES from swelling_ratio.csv & youngs_modulus.csv ===
 # =========================================================
 
-input_files = ["../database/swelling_ratio.csv", "../database/youngs_modulus.csv"]
+input_files = [
+    DATABASE_DIR / "swelling_ratio.csv",
+    DATABASE_DIR / "youngs_modulus.csv"
+]
 smiles_list = []
 
 for file in input_files:
-    df = pd.read_csv(file, encoding="gbk")
+        df = read_csv_auto(file)
     for col in ["SMILE A", "SMILE B", "SMILE C"]:
         if col in df.columns:
             smiles_list.extend(df[col].dropna().astype(str).tolist())
