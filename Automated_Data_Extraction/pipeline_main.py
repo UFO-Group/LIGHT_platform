@@ -100,45 +100,44 @@ def check_pdfs(config):
 
 def step_split_pdf(config):
     print_step(2, "Splitting PDFs")
-    
-    replacements = {
-        'input_folder = r"D:\\\\FXR\\\\PDF_raw"': f'input_folder = r"{config["pdf_raw_dir"]}"',
-        'output_base_folder = r"D:\\\\FXR\\\\PDF_split_5pages"': f'output_base_folder = r"{config["pdf_split_dir"]}"',
-        'chunk_size = 5': f'chunk_size = {config["chunk_size"]}'
-    }
-    
-    return run_script_in_memory("Split_pdf.py", replacements)
+
+    from Split_pdf import split_all_pdfs_in_folder
+
+    split_all_pdfs_in_folder(
+        config["pdf_raw_dir"],
+        config["pdf_split_dir"],
+        config["chunk_size"]
+    )
+
+    return True
 
 def step_data_extraction(config):
     print_step(3, "Extracting Data")
-    
-    # Find script
-    possible_names = [
-        "Data_Extraction/main_PDF_Youngsmodulus.py",
-        "main_PDF_Youngsmodulus.py"
-    ]
-    script_path = next((name for name in possible_names if os.path.exists(name)), None)
-    
-    if not script_path:
-        print("❌ Data extraction script not found")
+
+    script_path = (
+        Path(__file__).resolve().parent
+        / "Data_Extraction"
+        / "main_PDF_Youngsmodulus.py"
+    )
+
+    if not script_path.is_file():
+        print(f"Script not found: {script_path}")
         return False
 
-    replacements = {
-        'INPUT_FOLDER = r"Your_split_pdfs_Path"': f'INPUT_FOLDER = r"{config["pdf_split_dir"]}"'
-    }
+    env = os.environ.copy()
+    env["LIGHT_PDF_SPLIT_DIR"] = str(
+        Path(config["pdf_split_dir"]).resolve()
+    )
+    env["PYTHONIOENCODING"] = "utf-8"
 
-    # Temporarily modify sys.path to ensure script can import modules from same directory
-    sys.path.insert(0, os.path.abspath("Data_Extraction"))
-    sys.path.insert(0, os.path.abspath("."))
-    
-    print("🚀 Starting data extraction...")
-    result = run_script_in_memory(script_path, replacements)
-    
-    # Restore sys.path
-    sys.path.pop(0)
-    sys.path.pop(0)
-    
-    return result
+    subprocess.run(
+        [sys.executable, str(script_path)],
+        cwd=str(script_path.parent.parent),
+        env=env,
+        check=True
+    )
+
+    return True
 
 def step_table_generation(config):
     print_step(4, "Table Generation")
