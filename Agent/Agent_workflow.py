@@ -6,51 +6,51 @@ import subprocess
 import sys
 import os
 from pathlib import Path
-import platform
-
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 # ====================================================================
 # --- 0. Environment Management Utilities (New) ---
 # ====================================================================
 
 def get_python_path(env_name: str) -> str:
-    """
-    Try to locate the Python interpreter path for a specified Conda environment.
+    """Locate the Python interpreter for a named Conda environment."""
 
-    Logic:
-    Based on the sys.executable path of the current runtime environment,
-    move up to locate the envs directory, then enter the target env_name
-    directory and locate the Python executable.
-    """
-    current_python = Path(sys.executable)
-    
-    # Assume the standard Conda structure:
-    # .../envs/current_env/python(.exe)
-    # Move up two levels to locate .../envs/
-    envs_dir = current_python.parent.parent
-    
-    # If the current Python is inside the bin directory:
-    # Linux/Mac: .../envs/current_env/bin/python
-    if current_python.parent.name == 'bin':
-        envs_dir = current_python.parent.parent.parent
+    env_key = f"LIGHT_{env_name.upper()}_PYTHON"
+    custom_python = os.environ.get(env_key)
 
-    # Construct the target Python path
-    is_windows = platform.system().lower() == "windows"
-    
-    if is_windows:
-        # Windows: .../envs/target_env/python.exe
+    if custom_python:
+        python_path = Path(custom_python).expanduser()
+
+        if python_path.is_file() and os.access(python_path, os.X_OK):
+            return str(python_path.absolute())
+
+        raise FileNotFoundError(
+            f"Invalid Python interpreter: {python_path}"
+        )
+
+    current_env = Path(sys.prefix)
+
+    if current_env.name == env_name:
+        return sys.executable
+
+    if current_env.parent.name == "envs":
+        envs_dir = current_env.parent
+    else:
+        envs_dir = current_env / "envs"
+
+    if os.name == "nt":
         target_python = envs_dir / env_name / "python.exe"
     else:
-        # Linux/Mac: .../envs/target_env/bin/python
         target_python = envs_dir / env_name / "bin" / "python"
 
-    # Check whether the target Python exists
-    if target_python.exists():
-        print(f"🐍 Switched Environment: [{env_name}] -> {target_python}")
+    if target_python.is_file() and os.access(target_python, os.X_OK):
+        print(f"Using environment: {env_name}")
         return str(target_python)
-    else:
-        print(f"⚠️ Warning: Could not find environment '{env_name}' at {target_python}")
-        print(f"   Falling back to current Python: {sys.executable}")
-        return sys.executable
+
+    raise FileNotFoundError(
+        f"Cannot locate environment '{env_name}'. "
+        f"Please create it or set {env_key}."
+    )
 
 # ====================================================================
 # --- Basic Utility Functions ---
