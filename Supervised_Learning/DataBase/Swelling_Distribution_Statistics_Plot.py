@@ -6,6 +6,12 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
 
+from pathlib import Path
+import sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+    
 # ===== Style Controls =====
 AX_SPINE_LW = 1.5
 TICK_W = 1.5
@@ -22,7 +28,7 @@ plt.rcParams["font.family"] = "Arial"
 
 def main():
     # ===== Input Paths =====
-    CSV_FILE = "swelling_ratio.csv"
+    CSV_FILE = Path(__file__).resolve().parent / "swelling_ratio.csv"
     TARGET = "Swelling Ratio (times)"
     TARGET_name = "Swelling Ratio (times)"
 
@@ -116,7 +122,7 @@ def main():
     plt.gcf().set_size_inches(6, 6)
 
     # ===== Save Output =====
-    out_path = r"C:\Users\user\Desktop\Swelling_Distribution_square_folded_perfect.png"
+    out_path = Path(__file__).resolve().parent / "Swelling_Distribution_square_folded_perfect.png"
     plt.savefig(out_path, dpi=1000, bbox_inches="tight", pad_inches=0.1)
     print(f"\n✅ Image saved to: {out_path}")
 
