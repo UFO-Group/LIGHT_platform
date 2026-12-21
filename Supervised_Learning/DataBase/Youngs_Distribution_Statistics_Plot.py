@@ -4,7 +4,12 @@
 
 import pandas as pd
 import matplotlib.pyplot as plt
+from pathlib import Path
+import sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+    
 plt.rcParams["font.family"] = "Arial"
 
 # ===== Plotting Parameters (Unified control of line widths) =====
@@ -17,7 +22,7 @@ BAR_EDGE_LW = 1.5   # Bar edge line width
 
 def main():
     # ===== Input Paths =====
-    CSV_FILE = "youngs_modulus.csv"
+    CSV_FILE = Path(__file__).resolve().parent / "youngs_modulus.csv"
     TARGET = "Young's Modulus (kPa) log10"
     TARGET_name = r"$\log_{10}(\mathrm{Young’s\ Modulus}\;(\mathrm{kPa}))$"
 
@@ -65,7 +70,7 @@ def main():
     ax.tick_params(axis="both", labelsize=20, width=TICK_W, length=TICK_LEN)
 
     # ===== Save Output =====
-    out_path = r"C:\Users\user\Desktop\Youngs_Distribution_square.png"
+    out_path = Path(__file__).resolve().parent / "Youngs_Distribution_square.png"
     plt.savefig(out_path, dpi=500, bbox_inches="tight", pad_inches=0.2)
     print(f"\n✅ Image saved to: {out_path}")
 
