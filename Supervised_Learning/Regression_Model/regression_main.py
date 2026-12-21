@@ -31,6 +31,12 @@ import json
 import shutil
 from typing import Optional
 import pandas as pd
+import os
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
+
+os.environ["PYTHONIOENCODING"] = "utf-8"
 
 # ===== Utilities =====
 def run_cmd(cmd):
